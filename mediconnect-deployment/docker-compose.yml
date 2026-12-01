@@ -1,0 +1,107 @@
+name: mediconnect
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mediconnect-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mediconnect}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-mediconnect}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mediconnect} -d ${POSTGRES_DB:-mediconnect}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mediconnect-net
+
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    container_name: mediconnect-chromadb
+    restart: unless-stopped
+    volumes:
+      - chromadata:/data
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8001/api/v1/heartbeat')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mediconnect-net
+
+  backend:
+    build:
+      context: ../mediconnect-backend
+      dockerfile: Dockerfile
+    container_name: mediconnect-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mediconnect}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-mediconnect}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:3000}
+      CHROMA_URL: http://chromadb:8001
+      AI_ENABLED: ${AI_ENABLED:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - mediconnect-net
+
+  frontend:
+    build:
+      context: ../mediconnect-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: mediconnect-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    networks:
+      - mediconnect-net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: mediconnect-ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    volumes:
+      - ollamadata:/root/.ollama
+    ports:
+      - "11434:11434"
+    networks:
+      - mediconnect-net
+
+volumes:
+  pgdata:
+  chromadata:
+  ollamadata:
+
+networks:
+  mediconnect-net:
+    driver: bridge
