@@ -3,10 +3,10 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, get_db, require_roles
 from app.models.models import (
-    Appointment, Availability, DoctorProfile, Unavailability, User,
+    Appointment, Availability, DoctorProfile, Specialty, Unavailability, User,
 )
 from app.schemas.schemas import (
-    AvailabilityIn, DoctorOut, DoctorProfileUpdate, SlotOut, UnavailabilityIn,
+    AvailabilityIn, DoctorOut, DoctorProfileUpdate, SlotOut, SpecialtyOut, UnavailabilityIn,
 )
 from app.services import doctor_service
 
@@ -120,3 +120,8 @@ def my_appointments(
         }
         for a in appts
     ]
+
+
+@router.get("/specialties/list", response_model=list[SpecialtyOut])
+def list_specialties(db: Session = Depends(get_db)):
+    return db.query(Specialty).order_by(Specialty.name).all()
