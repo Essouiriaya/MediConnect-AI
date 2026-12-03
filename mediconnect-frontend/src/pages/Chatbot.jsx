@@ -3,6 +3,25 @@ import { Bot, Send, Plus } from "lucide-react";
 import api from "../services/api.js";
 import Spinner from "../components/common/Spinner.jsx";
 
+const formatSources = (sources) => {
+  if (Array.isArray(sources)) {
+    return sources.map((s) =>
+      typeof s === "string" ? s :
+      s && typeof s === "object" ? (s.title || s.source || s.name || "") : ""
+    ).filter(Boolean).join(", ");
+  }
+
+  if (typeof sources === "string") return sources;
+
+  if (sources && typeof sources === "object") {
+    return Object.values(sources).map((s) =>
+      typeof s === "string" ? s :
+      s && typeof s === "object" ? (s.title || s.source || s.name || "") : ""
+    ).filter(Boolean).join(", ");
+  }
+
+  return "";
+};
 export default function Chatbot() {
   const [sessions, setSessions] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -92,9 +111,9 @@ export default function Chatbot() {
                   : "bg-slate-100 text-slate-800 rounded-tl-sm"
               }`}>
                 {m.content}
-                {m.sources?.length > 0 && (
+                {m.role === "assistant" && formatSources(m.sources) && (
                   <p className="text-xs text-slate-500 mt-2">
-                    Sources : {m.sources.join(", ")}
+                    Sources : {formatSources(m.sources)}
                   </p>
                 )}
               </div>
@@ -120,3 +139,4 @@ export default function Chatbot() {
     </div>
   );
 }
+

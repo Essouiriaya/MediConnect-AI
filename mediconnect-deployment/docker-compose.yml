@@ -35,6 +35,9 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    networks:
+      - mediconnect-net
+
   backend:
     build:
       context: ../mediconnect-backend
@@ -50,7 +53,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mediconnect}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-mediconnect}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:3000}
-      CHROMA_URL: http://chromadb:8001
+      CHROMA_URL: http://chromadb:8000
       AI_ENABLED: ${AI_ENABLED:-true}
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       OLLAMA_URL: http://ollama:11434

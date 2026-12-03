@@ -17,12 +17,23 @@ export default function Doctors() {
   });
 
   useEffect(() => {
-   api.get("/doctors/specialties/list").then((res) => setSpecialties(res.data)).catch(() => setSpecialties([]));
-  }, [filters]);
+    const loadData = async () => {
+      try {
+        const [doctorsRes, specialtiesRes] = await Promise.all([
+          api.get("/doctors"),
+          api.get("/doctors/specialties/list"),
+        ]);
 
-  useEffect(() => {
-    api.get("/doctors").then(() => null);
-    api.get("/specialties").then((res) => setSpecialties(res.data)).catch(() => setSpecialties([]));
+        setDoctors(doctorsRes.data);
+        setSpecialties(specialtiesRes.data);
+      } catch (error) {
+        console.error("Erreur lors du chargement des médecins :", error);
+        setDoctors([]);
+        setSpecialties([]);
+      }
+    };
+
+    loadData();
   }, []);
 
   return (

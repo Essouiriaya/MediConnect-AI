@@ -1,7 +1,13 @@
-from datetime import date, time
+from datetime import date, time, datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+)
 
 
 class Token(BaseModel):
@@ -121,29 +127,45 @@ class NotificationOut(BaseModel):
     created_at: object
 
 
+
 class ChatAsk(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
-    session_id: Optional[int] = None
+    session_id: Optional[int] = Field(default=None, gt=0)
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Le message ne peut pas être vide.")
+
+        return value
 
 
 class ChatMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     role: str
     content: str
     sources: str = "[]"
-    created_at: object
+    created_at: datetime
 
 
 class ChatSessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     title: str
-    created_at: object
+    created_at: datetime
 
 
 class ChatResponse(BaseModel):
     session_id: int
     answer: str
     sources: list[str]
+
 
 
 class AdminStats(BaseModel):

@@ -8,11 +8,13 @@ MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
 
 def get_model():
     global _model
+
     if _model is None:
         from sentence_transformers import SentenceTransformer
 
         logger.info("Chargement du modèle d'embeddings: %s", MODEL_NAME)
         _model = SentenceTransformer(MODEL_NAME)
+
     return _model
 
 
